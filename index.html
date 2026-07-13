@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Untuk Kamu 🤍</title>
+<style>
+  :root{
+    --card-w: 400px;
+    --bg-start: #0f172a;
+    --bg-mid: #1e3a8a;
+    --bg-end: #312e81;
+    --glass: rgba(255,255,255,.12);
+    --glass-2: rgba(255,255,255,.06);
+    --text: #fff;
+    --radius: 20px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, Arial, sans-serif}
+
+  html,body{height:100%}
+
+  body{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(135deg,var(--bg-start),var(--bg-mid),var(--bg-end));
+    padding:20px;
+    color:var(--text);
+  }
+
+  .card{
+    width:min(var(--card-w),100%);
+    max-width:480px;
+    padding:28px;
+    border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--glass),var(--glass-2));
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    text-align:center;
+    box-shadow:0 8px 30px rgba(2,6,23,.6);
+    color:var(--text);
+  }
+
+  h1{
+    font-size:1.25rem;
+    margin-bottom:16px;
+    line-height:1.2;
+  }
+
+  #buttonArea{
+    position:relative;
+    width:100%;
+    height:170px;
+    margin-top:8px;
+    margin-bottom:8px;
+    display:block;
+    /* ensure area has a touchable/clickable space */
+    touch-action:none;
+    user-select:none;
+  }
+
+  .btn{
+    position:absolute;
+    padding:12px 26px;
+    border-radius:26px;
+    font-size:16px;
+    border:0;
+    cursor:pointer;
+    transition:transform .18s ease, box-shadow .18s ease;
+    will-change:transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:focus{outline:2px solid rgba(255,255,255,.18); outline-offset:4px}
+
+  #yes{
+    left:18px;
+    top:56px;
+    background:#16a34a;
+    color:white;
+    box-shadow:0 6px 14px rgba(5,50,16,.35);
+  }
+
+  #no{
+    right:18px;
+    top:56px;
+    background:#ef4444;
+    color:white;
+    box-shadow:0 6px 14px rgba(84,10,10,.35);
+  }
+
+  #pesan{
+    margin-top:18px;
+    font-size:1rem;
+    line-height:1.7;
+    color:rgba(255,255,255,.95);
+    opacity:0;
+    transition:opacity .6s ease, transform .6s ease;
+    transform:translateY(6px);
+    min-height:2.2em;
+  }
+
+  #pesan.show{opacity:1; transform:none}
+
+  /* Accessibility: prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .btn{ transition:none }
+    #pesan{ transition:none }
+  }
+
+  /* Small screens: reduce sizes */
+  @media (max-width:420px){
+    #buttonArea{height:150px}
+    .btn{padding:10px 18px;font-size:15px;border-radius:20px}
+  }
+</style>
+</head>
+<body>
+  <main class="card" aria-labelledby="pageTitle">
+    <h1 id="pageTitle">Masih Overthinking? 🤍</h1>
+
+    <div id="buttonArea" aria-hidden="false">
+      <button id="yes" class="btn" type="button" aria-label="Iya, saya overthinking">YES 💙</button>
+      <button id="no" class="btn" type="button" aria-label="Tidak, saya baik-baik saja">NO ❤️</button>
+    </div>
+
+    <div id="pesan" role="status" aria-live="polite"></div>
+  </main>
+
+<script>
+  // Element refs
+  const yes = document.getElementById('yes');
+  const no = document.getElementById('no');
+  const pesan = document.getElementById('pesan');
+  const area = document.getElementById('buttonArea');
+
+  // Utility: get safe bounds for movement inside area (with small padding)
+  function getBounds() {
+    const pad = 8; // keep some padding from edges
+    const areaRect = area.getBoundingClientRect();
+    const yesRect = yes.getBoundingClientRect();
+
+    const maxX = Math.max(0, area.clientWidth - yes.offsetWidth - pad);
+    const maxY = Math.max(0, area.clientHeight - yes.offsetHeight - pad);
+
+    return { maxX, maxY, pad };
+  }
+
+  // Make YES "kabur" to a random spot within the area
+  function kabur() {
+    const { maxX, maxY } = getBounds();
+    // If area is too small, keep it centered
+    if (maxX <= 0 && maxY <= 0) {
+      yes.style.left = '';
+      yes.style.top = '';
+      yes.style.right = '50%';
+      return;
+    }
+    const x = Math.random() * maxX;
+    const y = Math.random() * maxY;
+    yes.style.left = `${Math.round(x)}px`;
+    yes.style.top = `${Math.round(y)}px`;
+    // ensure it doesn't get keyboard focus after moving unintentionally
+    yes.blur();
+  }
+
+  // Use pointerover for mouse/pointer and touchstart for touch devices.
+  // pointerenter behaves differently on some devices; pointerover is more consistent.
+  function onPointerOver(e) {
+    // Only trigger kabur if the pointer is an actual pointer (mouse/touch/pen)
+    // and if it's not triggered by keyboard focus (pointerType may be '')
+    if (e.pointerType === 'mouse' || e.pointerType === 'pen' || e.type === 'touchstart') {
+      kabur();
+    }
+  }
+
+  // Fallback: on touchstart we move
+  yes.addEventListener('pointerover', onPointerOver);
+  yes.addEventListener('touchstart', function(e){
+    e.preventDefault();
+    kabur();
+  }, {passive:false});
+
+  // Also avoid accidental click on yes: if clicked, show a small message
+  yes.addEventListener('click', function(){
+    pesan.innerHTML = '<strong>Hehe...</strong> Kamu hampir saja menyerah pada rasa takut. Tarik napas, ya.';
+    pesan.classList.add('show');
+  });
+
+  // NO clicked: show supportive message
+  no.addEventListener('click', function(){
+    // hide the YES button visually but keep in DOM for accessibility if needed
+    yes.style.display = 'none';
+
+    pesan.innerHTML = `
+      <h2 style="margin:0 0 .25rem 0">💙 Untuk Kamu</h2>
+      <div>Tidak apa-apa kalau hari ini terasa berat.<br><br>
+      Kamu sudah melakukan yang terbaik.<br>
+      Jangan terlalu keras pada dirimu sendiri.<br><br>
+      Ingat ya...<br>
+      Tidak semua yang kamu pikirkan akan terjadi.<br><br>
+      Tarik napas pelan-pelan,<br>
+      istirahat sejenak,<br>
+      lalu lanjutkan langkahmu.<br><br>
+      ❤️ Kamu hebat, kamu kuat,<br>
+      dan kamu tidak sendirian.</div>
+    `;
+    pesan.classList.add('show');
+    // Move focus to message for screen readers
+    pesan.setAttribute('tabindex','-1');
+    pesan.focus({preventScroll:true});
+  });
+
+  // Keep behavior robust on resize: if yes is outside bounds, clamp it
+  function clampYes() {
+    const { maxX, maxY } = getBounds();
+    const currentLeft = yes.offsetLeft || 0;
+    const currentTop = yes.offsetTop || 0;
+    const newLeft = Math.min(Math.max(0, currentLeft), maxX);
+    const newTop  = Math.min(Math.max(0, currentTop),  maxY);
+    yes.style.left = newLeft + 'px';
+    yes.style.top  = newTop + 'px';
+  }
+
+  window.addEventListener('resize', () => {
+    // debounce minimal
+    clearTimeout(window._resizeTimeout);
+    window._resizeTimeout = setTimeout(clampYes, 120);
+  });
+
+  // Keyboard accessibility: allow tabbing and using keyboard to move "yes" a bit,
+  // but do NOT trigger kabur on keyboard focus (so keyboard users can interact)
+  yes.addEventListener('keydown', function(e){
+    const step = 28;
+    let moved = false;
+    const left = yes.offsetLeft;
+    const top = yes.offsetTop;
+    switch(e.key){
+      case 'ArrowLeft':
+        yes.style.left = Math.max(0, left - step) + 'px'; moved = true; break;
+      case 'ArrowRight':
+        yes.style.left = (left + step) + 'px'; moved = true; break;
+      case 'ArrowUp':
+        yes.style.top = Math.max(0, top - step) + 'px'; moved = true; break;
+      case 'ArrowDown':
+        yes.style.top = (top + step) + 'px'; moved = true; break;
+      case 'Enter':
+      case ' ':
+        // activate the "yes" response (small supportive line)
+        pesan.innerHTML = 'Keren, kamu berani melihatnya — itu langkah pertama yang berharga.';
+        pesan.classList.add('show');
+        moved = true;
+        break;
+      default: break;
+    }
+    if (moved) e.preventDefault();
+  });
+
+  // Ensure initial placement is reasonable (in case CSS changed)
+  window.addEventListener('load', function(){
+    // keep initial positions defined by CSS, but clamp if off-screen
+    clampYes();
+  });
+
+  // Optional: if user tries to tab to NO after YES moved away, ensure visible
+  no.addEventListener('focus', function(){ no.classList.add('focused') });
+  no.addEventListener('blur', function(){ no.classList.remove('focused') });
+</script>
+</body>
+</html>
